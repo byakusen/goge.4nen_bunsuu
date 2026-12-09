@@ -2331,10 +2331,10 @@ function onType(box){
     }
     if(box.id==='a1'){                 // 分母→分子とそろった
       if(Number($('a1').value)!==q.a||Number($('a2').value)!==q.d){judge(false,['a2','a1']);return;}
-      if(q.w){                         // 整数になおす問題は、まだ正解にしない
-        q.th2=true;                    // ヒントを 「14 ÷ 7 ＝ 2」に かえる
-        if($('eq').classList.contains('hinton'))setBar(formulaHTML(q,false));
-        $('a3').focus();return;
+      if(q.w){                         // 10/5 で 正解。整数（2）は 自動で 出す
+        q.th2=true;                    // ヒントを 「10 ÷ 5 ＝ 2」に かえる（正解のあと 出る）
+        $('a3').value=q.w;
+        judge(true);return;
       }
       judge(true);return;
     }
