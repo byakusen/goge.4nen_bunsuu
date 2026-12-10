@@ -56,6 +56,10 @@ rt{font-size:.5em;font-weight:normal;}
 .tab:hover{background:#D5EEDF;}
 .tab[aria-selected="true"]{background:var(--paper);color:var(--ink);box-shadow:0 -3px 0 var(--green) inset;}
 .tab:focus-visible{outline:3px solid var(--green);outline-offset:2px;}
+/* 「計算」タブだけ オレンジに して 目立たせる */
+.tab[data-mode="keisan"]{color:#A65A12;background:#FFE7CC;border-color:#F2C08F;}
+.tab[data-mode="keisan"]:hover{background:#FFDDB5;}
+.tab[data-mode="keisan"][aria-selected="true"]{color:var(--ink);background:var(--paper);box-shadow:0 -3px 0 #F0962E inset;}
 
 /* ---- sheet ---- */
 .sheet{
@@ -78,6 +82,18 @@ rt{font-size:.5em;font-weight:normal;}
 .subtab:hover{background:#F7DCD8;}
 .subtab[aria-selected="true"]{background:var(--pink-on);border-color:#A8483E;color:#fff;}
 .subtab:focus-visible{outline:3px solid var(--pink-on);outline-offset:2px;}
+/* 小タブの 下の もう1だん（計算：たし算／ひき算、かんたん／むずかしい など） */
+.tabcol{display:flex;flex-direction:column;align-items:flex-start;gap:13px;margin-right:auto;min-width:0;}
+.subtabs2{display:flex;gap:6px;flex-wrap:wrap;padding-left:4px;padding-bottom:7px;}
+.subtab2{
+  font-family:inherit;font-size:clamp(.84rem,2.15vh,1.06rem);font-weight:bold;line-height:1.2;
+  color:var(--pink-dark);background:#fff;
+  border:2px solid var(--pink-line);border-radius:999px;padding:5px 16px;cursor:pointer;
+  transition:background .15s;
+}
+.subtab2:hover{background:var(--pink-pale);}
+.subtab2[aria-selected="true"]{background:var(--pink-pale);border-color:var(--pink-on);box-shadow:0 0 0 1px var(--pink-on) inset;}
+.subtab2:focus-visible{outline:3px solid var(--pink-on);outline-offset:2px;}
 .hintbtn{
   font-family:inherit;font-size:clamp(1rem,2.9vh,1.4rem);font-weight:bold;color:#8A6A00;
   background:var(--yellow);border:3px solid var(--yellow-line);border-bottom-width:6px;
@@ -576,7 +592,10 @@ input.box.kbox{font-size:1.15em;width:1.5em;height:1.5em;margin:0 .18em;}
   <main class="sheet" id="sheet" role="tabpanel">
     <div id="practice" class="practice">
       <div class="topline">
-        <div class="subtabs" id="subtabs" role="tablist" aria-label="もんだいのしゅるい" hidden></div>
+        <div class="tabcol">
+          <div class="subtabs" id="subtabs" role="tablist" aria-label="もんだいのしゅるい" hidden></div>
+          <div class="subtabs2" id="subtabs2" role="tablist" aria-label="もんだいの むずかしさ" hidden></div>
+        </div>
         <button class="hintbtn" id="hintBtn" type="button">ヒント</button>
       </div>
       <div class="prompt" id="prompt"></div>
@@ -1014,9 +1033,9 @@ const MODES={
     },
     make:function(){
       const s=SUB();
-      if(s==='th')return makeTasuHiku();
-      if(s==='tt')return makeTaiTasu();
-      if(s==='tk')return makeTaiHiku();
+      if(s==='th')return makeTasuHiku(SUB2());
+      if(s==='tt')return makeTaiTasu(SUB2());
+      if(s==='tk')return (SUB2()==='sei')?makeSeiHiku():makeTaiHiku(SUB2());
       if(s==='ih')return makeSeiHiku();
       return {kind:'yet'};
     }
@@ -1147,9 +1166,10 @@ function makeBunshou(){
 }
 
 /* ---- 計算：同分母のたし算・ひき算（3/7 ＋ 6/7） ---- */
-function makeTasuHiku(){
+// op … 'add'＝たし算だけ／'sub'＝ひき算だけ／それ以外＝ランダム
+function makeTasuHiku(op){
   const d=rnd(3,9);
-  const add=(Math.random()<0.5);
+  const add=(op==='add')?true:(op==='sub')?false:(Math.random()<0.5);
   let a,n1,n2,g=0;                              // a＝答えの分子
   do{
     const t=Math.random();
@@ -1164,16 +1184,19 @@ function makeTasuHiku(){
 }
 
 /* ---- 計算：帯分数のたし算（3 2/5 ＋ 1 1/5） ---- */
-function makeTaiTasu(){
+// lv … 'easy'＝くり上がりなし／'hard'＝くり上がりあり（1 6/4 の形）／'int'＝答えが整数／それ以外＝ランダム
+function makeTaiTasu(lv){
   const d=rnd(3,9);
-  const f=Math.random();
+  const L=(lv==='easy'||lv==='hard'||lv==='int')?lv:'';
+  // 整数 ＋ 帯分数 は「かんたん」と「ランダム」だけに出す
+  const f=(L==='hard'||L==='int'||(L==='easy'&&Math.random()>=0.15))?0.15+Math.random()*0.85:Math.random();
   let w1,r1,w2,r2;
   if(f<0.15){                                   // 整数 ＋ 帯分数（やってみよう）
     const r=rnd(1,d-1);
     if(Math.random()<0.5){ w1=rnd(1,4); r1=0;  w2=rnd(1,4); r2=r; }
     else                 { w1=rnd(1,4); r1=r;  w2=rnd(1,4); r2=0; }
   }else{
-    const t=Math.random();
+    const t=(L==='int')?0:(L==='hard')?0.3:(L==='easy')?0.9:Math.random();
     let s;                                      // 分数部分の和
     if(t<0.18)      s=d;                        // 答えが整数になる
     else if(t<0.48) s=rnd(d+1,2*d-2);           // くり上がりあり
@@ -1230,15 +1253,18 @@ function brwHint(q){
 }
 
 /* ---- 計算：帯分数のひき算（3 2/5 － 3/5） ---- */
-function makeTaiHiku(){
+// lv … 'easy'＝分子が そのまま ひける／'hard'＝くり下がる（ひかれる数に 分数部分あり）／それ以外＝ランダム
+function makeTaiHiku(lv){
   const d=rnd(3,9);
   const W=rnd(1,4);                 // 答えの整数部分（かならず1以上）
   let r=rnd(1,d-1);                 // 答えの分子（かならず1以上＝整数になる答えは出さない）
   let bo=(Math.random()<0.45);
   if(d-1-r<1)bo=(Math.random()<0.6);   // くり下がらない形が作りにくいときはくり下がりに寄せる
+  if(lv==='easy')bo=false;
+  if(lv==='hard')bo=true;
   let w2,r2;
   if(bo){
-    if(Math.random()<0.15){
+    if(lv!=='hard'&&Math.random()<0.15){
       r2=d-r;                       // ひかれる数が整数になる形（3 － 5/8）
     }else{
       if(r<2)r=rnd(2,d-1);          // ひかれる数に分数部分が残る形
@@ -1862,17 +1888,40 @@ const SUBS={
   arawashi:[{k:'ikutsu',t:'いくつ分'},{k:'nakama',t:'なかま分け'},{k:'arawa',t:'仮分数と帯分数'},{k:'sen',t:'数直線'}],
   fugou:[{k:'two',t:'2つを くらべる'},{k:'nara',t:'大きい順'}],
   ookisa:[{k:'same',t:'同じ大きさ'},{k:'cmp',t:'不等号'},{k:'find',t:'数直線でさがす'},{k:'rnd',t:'ランダム'}],
-  keisan:[{k:'th',t:'分数のたし算とひき算'},{k:'tt',t:'帯分数のたし算'},{k:'tk',t:'帯分数のひき算'},{k:'ih',t:'整数－分数'}],
+  keisan:[{k:'th',t:'分数のたし算とひき算'},{k:'tt',t:'帯分数のたし算'},{k:'tk',t:'帯分数のひき算'}],
   machigai:[{k:'kt',t:'仮→帯分数'},{k:'ta',t:'帯→仮分数'},{k:'kei',t:'計算'}]
 };
 const subState={arawashi:'ikutsu',fugou:'two',ookisa:'same',keisan:'th',machigai:'kt'};
+// 小タブの 下の もう1だん（「親タブ:小タブ」ごと）。はじめは ランダム（これまでと 同じ 出かた）
+const SUBS2={
+  'keisan:th':[{k:'add',t:'たし算'},{k:'sub',t:'ひき算'},{k:'rnd',t:'ランダム'}],
+  'keisan:tt':[{k:'easy',t:'かんたん'},{k:'hard',t:'むずかしい'},{k:'int',t:'整数になる'},{k:'rnd',t:'ランダム'}],
+  'keisan:tk':[{k:'easy',t:'かんたん'},{k:'hard',t:'むずかしい'},{k:'sei',t:'整数－分数'},{k:'rnd',t:'ランダム'}]
+};
+const sub2State={'keisan:th':'rnd','keisan:tt':'rnd','keisan:tk':'rnd'};
+function SUB2(){return SUBS[mode]?(sub2State[mode+':'+SUB()]||null):null;}
+function renderSubtabs2(){
+  const el=$('subtabs2'), k=mode+':'+SUB(), list=SUBS[mode]?SUBS2[k]:null;
+  el.hidden=!list;
+  if(!list)return;
+  if(el.dataset.key!==k){
+    el.dataset.key=k;
+    el.innerHTML=list.map(function(s){
+      return '<button class="subtab2" role="tab" aria-selected="false" data-sub2="'+s.k+'">'+s.t+'</button>';
+    }).join('');
+  }
+  const cur=SUB2();
+  el.querySelectorAll('.subtab2').forEach(function(x){
+    x.setAttribute('aria-selected',x.dataset.sub2===cur?'true':'false');
+  });
+}
 // queue … まちがえた問題の控え。wait が 0 になったら もう一度 出す
 function newSet(){return {score:0,q:null,locked:false,missed:false,queued:false,queue:[]};}
 function clone(o){return JSON.parse(JSON.stringify(o));}
 const state={};
 let mode='arawashi';
 function SUB(){return subState[mode];}
-function KEY(){return SUBS[mode]?mode+':'+SUB():mode;}
+function KEY(){return SUBS[mode]?mode+':'+SUB()+(SUB2()?':'+SUB2():''):mode;}
 function renderSubtabs(){
   const el=$('subtabs'),list=SUBS[mode];
   el.hidden=!list;
@@ -1921,6 +1970,7 @@ function nextQuestion(){
 function render(){
   const s=S();
   renderSubtabs();
+  renderSubtabs2();
   const bh=(mode==='keisan')?SUB():'';
   const ar=(mode==='arawashi')?SUB():'';
   $('barArea').classList.toggle('tall',bh==='th'||ar==='nakama');
@@ -2667,7 +2717,7 @@ function chalNext(){ if(qSerial===chalWait&&S().locked)chalNew(); }
 // 正解の待ち時間中にタップしたらすぐ次へ
 $('sheet').addEventListener('click',function(e){
   const s=S();
-  if(s.locked&&!e.target.closest('.key')&&!e.target.closest('.hintbtn')&&!e.target.closest('.subtab')&&!e.target.closest('.nextbtn')&&!e.target.closest('.missbtn')&&
+  if(s.locked&&!e.target.closest('.key')&&!e.target.closest('.hintbtn')&&!e.target.closest('.subtab')&&!e.target.closest('.subtab2')&&!e.target.closest('.nextbtn')&&!e.target.closest('.missbtn')&&
      !e.target.closest('.sentap,.fdtap,.ncard,.nslot')){   // 最後の 1回で 正解した タップでは 次へ 進まない
     clearTimeout(timer);clearTimeout(fadeTimer);clearTimeout(stampTimer);advance();
   }
@@ -2699,6 +2749,15 @@ $('sheet').addEventListener('click',function(e){
   clearTimeout(timer);clearTimeout(fadeTimer);clearTimeout(stampTimer);
   $('stamp').classList.remove('show','fadeout');
   subState[mode]=t.dataset.sub;
+  Challenge10.reset();
+  nextQuestion();
+});
+$('sheet').addEventListener('click',function(e){
+  const t=e.target.closest('.subtab2'); if(!t)return;
+  if(SUB2()===t.dataset.sub2)return;
+  clearTimeout(timer);clearTimeout(fadeTimer);clearTimeout(stampTimer);
+  $('stamp').classList.remove('show','fadeout');
+  sub2State[mode+':'+SUB()]=t.dataset.sub2;
   Challenge10.reset();
   nextQuestion();
 });
@@ -2839,7 +2898,11 @@ let missList=(function(){
   if(!MISS_SAVE)return [];
   try{
     const o=JSON.parse(localStorage.getItem(MISS_KEY)||'null');
-    if(o&&o.day===todayStr()&&Array.isArray(o.items))return o.items;
+    if(o&&o.day===todayStr()&&Array.isArray(o.items)){
+      // 前の版の 小タブ「整数－分数」で まちがえた問題は、「帯分数のひき算 → 整数－分数」に うつす
+      o.items.forEach(function(it){ if(it.m==='keisan'&&it.s==='ih'){ it.s='tk'; it.s2='sei'; } });
+      return o.items;
+    }
   }catch(e){}
   return [];
 })();
@@ -2849,7 +2912,7 @@ function saveMiss(){
   $('missBtn').disabled=!missList.length;
 }
 function addMiss(q0){
-  const it={id:Date.now()+'-'+rnd(100,999),m:mode,s:SUBS[mode]?SUB():null,q:clone(q0)};
+  const it={id:Date.now()+'-'+rnd(100,999),m:mode,s:SUBS[mode]?SUB():null,s2:SUB2(),q:clone(q0)};
   delete it.q.again; delete it.q.fromList;
   missList.push(it);
   while(missList.length>MISS_MAX)missList.shift();
@@ -2918,6 +2981,7 @@ function openMiss(id){
     });
   }
   if(it.s)subState[mode]=it.s;
+  if(it.s2&&sub2State[mode+':'+it.s])sub2State[mode+':'+it.s]=it.s2;
   Challenge10.reset();
   const s=S();
   qSerial++; Challenge10.newProblem();
@@ -2949,7 +3013,7 @@ nextQuestion();
        arawashi:ikutsu / arawashi:nakama / arawashi:arawa / arawashi:sen
        kaTai / taiKa / fugou:two / fugou:nara
        ookisa:same / ookisa:cmp / ookisa:find / ookisa:rnd
-       keisan:th / keisan:tt / keisan:tk / keisan:ih
+       keisan:th / keisan:tt / keisan:tk
        bunshou / kangae
        machigai:kt / machigai:ta / machigai:kei
      ============================================================ -->
@@ -2957,7 +3021,7 @@ nextQuestion();
 window.TEST_SETTEI = {
   button: 'テストの練習',                 // 絵文字は 出ない端末が あるので 文字だけ
   parts: { after:'#chal-mount', next:'#nextBtn', hint:'#hintBtn',
-           tabs:'.tabs,#subtabs', chalBtn:'#btn-challenge' },
+           tabs:'.tabs,#subtabs,#subtabs2', chalBtn:'#btn-challenge' },
   tests: [
     { title:'分数の テスト', items:[
       { no:'大問1', mode:'arawashi:ikutsu' },
