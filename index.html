@@ -82,6 +82,8 @@ rt{font-size:.5em;font-weight:normal;}
 .subtab:hover{background:#F7DCD8;}
 .subtab[aria-selected="true"]{background:var(--pink-on);border-color:#A8483E;color:#fff;}
 .subtab:focus-visible{outline:3px solid var(--pink-on);outline-offset:2px;}
+/* 計算タブは 小タブが 4つ あるので、ヒントボタンと 同じ 行に 入るよう 横の 余白を へらす */
+.subtabs[data-mode="keisan"] .subtab{padding-left:10px;padding-right:10px;}
 /* 小タブの 下の もう1だん（計算：たし算／ひき算、かんたん／むずかしい など） */
 .tabcol{display:flex;flex-direction:column;align-items:flex-start;gap:13px;margin-right:auto;min-width:0;}
 .subtabs2{display:flex;gap:6px;flex-wrap:wrap;padding-left:4px;padding-bottom:7px;}
@@ -248,6 +250,72 @@ input.wide-box{width:2.1em;height:1.25em;}
 /* 2段目は場所だけ先に取っておき、1段目が書けてから見えるようにする */
 .tteq .row2{transition:opacity .3s ease;}
 .tteq .row2.off{visibility:hidden;opacity:0;}
+/* 練習（帯分数のたし算＝くり上げだけ／ひき算＝くり下げだけ）
+   さくらんぼの 図は 式の 下に 重ねて 出す。場所は 式の 上下の 余白で 先に 取っておく */
+.ren{position:relative;display:flex;flex-direction:column;align-items:center;}
+.renrow{font-size:calc(var(--fs)*.72);flex-wrap:nowrap;}
+.ren.tt .renrow{padding-bottom:3.9em;}
+.ren.tk .renrow{font-size:calc(var(--fs)*.48);padding-top:1.75em;padding-bottom:5em;}
+.ranchor{position:relative;}
+.rgrid{
+  position:absolute;top:100%;left:50%;transform:translateX(-50%);
+  display:grid;align-items:center;justify-items:center;
+  font-size:.7em;font-weight:bold;white-space:nowrap;
+  transition:opacity .3s ease;
+}
+.rgrid .frac,.rgrid .mixed{font-size:1em;}
+.rtt{grid-template-columns:auto auto;column-gap:.9em;margin-top:1.7em;color:var(--red);}
+.rtk{grid-template-columns:auto auto auto auto;grid-template-rows:auto .65em auto;column-gap:.45em;margin-top:.65em;color:var(--ink);font-size:.74em;
+  left:-.45em;transform:none;}   /* 式の 左に はみ出さないよう、整数の 下から 出す */
+.rtk .ra{grid-column:1;grid-row:1;margin-right:.9em;}
+.rtk .rb{grid-column:2 / span 3;grid-row:1;}
+.rtk .rcc{grid-column:2;grid-row:3;}
+.rtk .rp{grid-column:3;grid-row:3;}
+.rtk .rd{grid-column:4;grid-row:3;}
+.rtk.nor .rb{grid-column:2;}
+/* 整数－分数：整数の 右に 0/3 の 場所を 取っておき、ヒントの ときだけ 点線の 文字で 出す */
+.rzero{display:inline-flex;margin-left:.3em;}
+.rzero svg{width:1.04em;height:2.26em;display:block;opacity:0;transition:opacity .3s ease;}
+.rzero text{font-family:inherit;font-weight:bold;}
+.eq.hinton .rzero svg{opacity:1;}
+/* たし算：ヒントの ときだけ 見せる。分数部分を 書く間は 6/6 と 矢じるしを うすく かくす */
+.ren.tt .rgrid{opacity:0;visibility:hidden;}
+.eq.hinton .ren.tt .rgrid{opacity:1;visibility:visible;}
+.rensvg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;}
+.rensvg text{font-family:inherit;font-weight:bold;}
+.rensvg .rh{opacity:0;transition:opacity .3s ease;}
+.eq.hinton .rensvg .rh{opacity:1;}
+.rfade{transition:opacity .3s ease;}
+.eq.hinton .ren.tt[data-f="f"] .rfade{opacity:.18;}
+#tapebox.answered .rfade{opacity:1;}
+.rq{display:inline-flex;align-items:center;justify-content:center;min-width:.9em;height:1em;
+  border:2px dashed #E7A9A4;border-radius:5px;background:#FFF8F7;}
+.rqv{visibility:hidden;}
+#tapebox.answered .rqv{visibility:visible;}
+/* ひき算：整数を 書けたら さくらんぼを 出す */
+.ren.tk .rgrid{opacity:0;visibility:hidden;}
+.ren.tk:not([data-st="0"]) .rgrid{opacity:1;visibility:visible;}
+/* ひき算の 練習：ことばの 帯は 3行ぶんだけにして、式との 間も つめる */
+.bar-area.rbar{height:calc(3 * 1.32 * clamp(.86rem,2.3vh,1.1rem) + 4px);margin-top:calc(8px - clamp(14px,4vh,38px));}
+/* 広い 画面では、ことばの 帯を 式の 右上の あいている ところに 重ねて、上下の 場所を ぜんぶ 式に まわす */
+@media (min-width:601px){
+  .left.rleft{position:relative;justify-content:flex-start;}   /* 式と 図を 上に よせる */
+  .bar-area.rbar{position:absolute;top:0;right:0;margin:0;
+    width:calc(13.5 * clamp(.86rem,2.3vh,1.1rem) + 8px);}
+  .bar-area.rbar .bar-inner{justify-content:flex-end;}
+}
+/* 順番に 出す（rs＝ヒントの とき／rs2＝さくらんぼを 出した とき／rs3＝さいごの 矢じるし）
+   rdr は 線が のびていく 矢じるし（pathLength=1） */
+@keyframes rin{from{opacity:0}to{opacity:1}}
+@keyframes rdraw{from{opacity:1;stroke-dashoffset:1.06}to{opacity:1;stroke-dashoffset:0}}
+.rs,.rs2,.rs3{opacity:0;}
+.rdr{stroke-dasharray:1 1.1;stroke-dashoffset:1.06;}
+.eq.hinton .rs{animation:rin .3s ease forwards;}
+.eq.hinton .rs.rdr{animation:rdraw .6s ease-out forwards;}
+.ren.tk[data-st="1"] .rs2{animation:rin .3s ease forwards;}
+.ren.tk[data-st="2"] .rs2{opacity:1;}
+.ren.tk[data-st="2"] .rs3{animation:rin .3s ease forwards;}
+.ren.tk[data-st="2"] .rs3.rdr{animation:rdraw .8s ease-out forwards;}
 .hintbox{
   display:inline-block;text-align:left;
   background:var(--yellow);border:2px solid var(--yellow-line);border-radius:14px;
@@ -908,7 +976,7 @@ function setHint(on){
   window.hintOn=!!on;                    // テストの練習が 💡を つけるのに 見る
   const e=$('eq'); if(e)e.classList.toggle('hinton',!!on);
   const t=$('tapebox'); if(t)t.classList.toggle('hint',!!on);
-  if(on){drawArc();drawTapeArrow();}
+  if(on){drawArc();drawTapeArrow();drawRen();}
 }
 // 矢じるし1本（x1,y1 から 制御点 cx,cy を 通って x2,y2 へ）
 function arrowSVG(x1,y1,cx,cy,x2,y2){
@@ -958,7 +1026,7 @@ function drawArc(){
   svg.innerHTML='<path d="M'+x1+','+y1+' Q'+cx+','+cy+' '+bx+','+by+'" fill="none" stroke="#D8342A" stroke-width="4" stroke-linecap="round"/>'+
     '<path d="M'+x2+','+y2+' L'+(bx+px)+','+(by+py)+' L'+(bx-px)+','+(by-py)+' Z" fill="#D8342A"/>';
 }
-window.addEventListener('resize',function(){drawArc();fitBun();drawTapeArrow();});
+window.addEventListener('resize',function(){drawArc();fitBun();drawTapeArrow();fitRen();drawRen();});
 function applyHint(on){ setHint(on); setBar(on?formulaHTML(S().q,false):''); }
 function frac(n,d,cls){return '<span class="frac '+(cls||'')+'"><span class="num">'+n+'</span><span class="den">'+d+'</span></span>';}
 function mixed(w,n,d,cls){return '<span class="mixed '+(cls||'')+'"><span>'+w+'</span>'+frac(n,d)+'</span>';}
@@ -1026,6 +1094,9 @@ const MODES={
   },
   keisan:{
     prompt:function(q){
+      if(q&&q.kind==='one')return '□に あてはまる数を 書きましょう。';
+      if(q&&q.kind==='ttr')return '分数部分を くり上げて、帯分数か 整数に なおしましょう。';
+      if(q&&q.kind==='tkr')return '整数部分から 1 くり下げて、分数部分を 仮分数に しましょう。';
       if(q&&q.kind==='th')return 'たし算やひき算をしましょう。（答えを整数になおせるときは、整数になおしましょう。）';
       if(q&&q.kind==='tt')return 'たし算をしましょう。（答えを整数になおせるときは、整数になおしましょう。）';
       if(q&&q.kind==='tk')return 'ひき算をしましょう。';
@@ -1033,7 +1104,9 @@ const MODES={
     },
     make:function(){
       const s=SUB();
+      if(s==='one')return makeOne();
       if(s==='th')return makeTasuHiku(SUB2());
+      if(SUB2()==='ren')return (s==='tt')?makeTtRen():makeTkRen();   // 練習
       if(s==='tt')return makeTaiTasu(SUB2());
       if(s==='tk')return (SUB2()==='sei')?makeSeiHiku():makeTaiHiku(SUB2());
       if(s==='ih')return makeSeiHiku();
@@ -1165,6 +1238,14 @@ function makeBunshou(){
           borrow:(b.op==='sub'&&b.t1.form!=='imp'&&b.t1.r<b.t2.r)};   // くり下がる
 }
 
+/* ---- 計算：1になる分数（□/6 ＝ 1 と 1 ＝ □/3 を 交互に） ---- */
+let oneAlt=0, oneLastD=0;
+function makeOne(){
+  let d; do{ d=rnd(2,9); }while(d===oneLastD);   // 同じ 分母が つづかないように
+  oneLastD=d;
+  return {kind:'one',form:(oneAlt++%2===0)?'L':'R',d:d};
+}
+
 /* ---- 計算：同分母のたし算・ひき算（3/7 ＋ 6/7） ---- */
 // op … 'add'＝たし算だけ／'sub'＝ひき算だけ／それ以外＝ランダム
 function makeTasuHiku(op){
@@ -1294,6 +1375,180 @@ function makeSeiHiku(){
   else { w1=rnd(2,5); w2=rnd(1,w1-1); }             // 4 － 1 2/9
   return {kind:'tk',d:d,w1:w1,r1:0,w2:w2,r2:r2,borrow:true,stage:0,
           bw:w1-1, br:d, W:w1-1-w2, r:d-r2};
+}
+
+/* ---- 計算：練習 ----
+   たし算 … 「むずかしい」「整数になる」の とちゅうの 答え（3 7/6）を くり上げる（→ 4 1/6）
+   ひき算 … 「むずかしい」「整数－分数」の ひかれる数（4 2/8）を くり下げる（→ 3 10/8） */
+// 練習は 2しゅるいを 交互に 出す（たし算：答えが 整数 → 分数 → …／ひき算：ひかれる数が 整数 → 帯分数 → …）
+const renAlt={tt:0,tk:0};
+function makeTtRen(){
+  const b=makeTaiTasu((renAlt.tt++%2===0)?'int':'hard');
+  return {kind:'ttr',d:b.d,w0:b.w0,s:b.s,W:b.W,r:b.r,stage:0};
+}
+function makeTkRen(){
+  let b;
+  if(renAlt.tk++%2===0){ do{ b=makeSeiHiku(); }while(b.w1<2); }   // 1 － 3/5 の 1 は 練習に ならないので 出さない
+  else b=makeTaiHiku('hard');
+  const q={kind:'tkr',d:b.d,w1:b.w1,r1:b.r1,bw:b.w1-1,br:b.r1+b.d,stage:0};
+  q.w2=b.w2; q.r2=b.r2;                    // ひく数も 出す（4 2/8 － 5/8 ＝ 3 10/8 － 5/8）
+  return q;
+}
+// 練習の 式。正解の とき judge が「answered」を つけられるよう、いれものの id は tapebox に する
+// 順番に 出すもの（delay 秒 たってから ふわっと 出る。cls：rs＝ヒント／rs2＝さくらんぼ／rs3＝さいごの 矢じるし）
+function SQ(cls,delay,inner){ return '<span class="'+cls+'" style="animation-delay:'+delay+'s">'+inner+'</span>'; }
+const REN_T=0.5;   // タン、タン、タン の 間（秒）
+function renHTML(q){
+  const T=REN_T;
+  if(q.kind==='ttr'){
+    // ヒント：さくらんぼの 線 → 7/7 → ▢/7 → 矢じるし → 1くり上げ
+    // ▢/7 の ▢ は マス。ヒントを 出して いる ときは、答えの 分数より 先に ここへ 書く
+    const RQ='<input class="box num-box" id="c2" type="text" inputmode="numeric" maxlength="1" aria-label="のこりの 分子">';
+    const grid=q.r?'<span class="rgrid rtt">'+
+        '<span class="rc rfade" id="rL">'+SQ('rs',T,frac(q.d,q.d))+'</span>'+
+        '<span class="rc" id="rR">'+SQ('rs',2*T,frac(RQ,q.d))+'</span></span>':'';
+    return '<div class="ren tt" id="tapebox" data-f="w">'+
+      '<div class="eqrow renrow">'+
+        '<span class="mixed big"><span class="ip" id="rW">'+q.w0+'</span>'+
+          '<span class="fp ranchor" id="rF">'+frac(q.s,q.d)+grid+'</span></span>'+
+        '<span class="eqsign">=</span>'+ansSet('a',1,true)+
+      '</div><svg class="rensvg" id="rensvg" aria-hidden="true"></svg></div>';
+  }
+  // さくらんぼ（整数を 書けたら）：線 → 3 → 1 2/5 → 線 → ▢/▢ → ＋ 2/5
+  const B=q.r1?mixed(1,q.r1,q.d):'<span>1</span>';
+  const C='<span class="ansfrac">'+
+      '<input class="box num-box" id="c2" type="text" inputmode="numeric" maxlength="1" aria-label="1を 分数にした 分子">'+
+      '<span class="bar"></span>'+
+      '<input class="box num-box" id="c3" type="text" inputmode="numeric" maxlength="1" aria-label="1を 分数にした 分母">'+
+    '</span>';
+  const grid='<span class="rgrid rtk'+(q.r1?'':' nor')+'">'+
+      '<span class="rc ra" id="rA">'+SQ('rs2',T,q.bw)+'</span>'+
+      '<span class="rc rb" id="rB">'+SQ('rs2',2*T,B)+'</span>'+
+      '<span class="rc rcc" id="rC">'+SQ('rs2',4*T,C)+'</span>'+
+      (q.r1?'<span class="rc rp" id="rP">'+SQ('rs2',5*T,'＋')+'</span><span class="rc rd" id="rD">'+SQ('rs2',5*T,frac(q.r1,q.d))+'</span>':'')+
+    '</span>';
+  // 整数－分数： 4 － 2/3 ＝ ▢ ▢/▢ － 2/3
+  const SUBT=q.r2?'<span class="eqsign">－</span>'+hlTerm(q.w2,q.r2,q.d,true):'';
+  return '<div class="ren tk" id="tapebox" data-st="0">'+
+    '<div class="eqrow renrow">'+
+      '<span class="mixed big ranchor" id="rM"><span class="ip" id="rW">'+q.w1+'</span>'+
+        (q.r1?'<span class="fp" id="rF">'+frac(q.r1,q.d)+'</span>':'<span class="rzero" id="rZ">'+zeroSVG(q.d)+'</span>')+grid+'</span>'+
+      SUBT+
+      '<span class="eqsign">=</span>'+ansSet('a',String(q.br).length,false)+SUBT+
+    '</div><svg class="rensvg" id="rensvg" aria-hidden="true"></svg></div>';
+}
+// うす文字で 書いた 0/d（ヒントの ときだけ 見える）
+function zeroSVG(d){
+  const T=function(y,s){ return '<text x="26" y="'+y+'" font-size="50" text-anchor="middle" fill="#D8342A" fill-opacity=".4">'+s+'</text>'; };
+  return '<svg class="rs" viewBox="0 0 52 113" aria-hidden="true">'+T(47,0)+
+    '<line x1="6" y1="56" x2="46" y2="56" stroke="#D8342A" stroke-opacity=".4" stroke-width="4.5"/>'+T(108,d)+'</svg>';
+}
+// ひき算の 練習：画面に 入る いちばん 大きい 字に する（たて・よこ どちらかが いっぱいに なるまで）
+function fitRen(){
+  const t=renEl(); if(!t||!t.classList.contains('tk'))return;
+  if(window.innerWidth<=600)return;          // スマホの たて ならびでは CSS の 大きさの まま
+  const row=t.querySelector('.renrow'), left=t.closest('.left'), eq=$('eq'), g=t.querySelector('.rgrid');
+  if(!row||!left||!eq)return;
+  const over=function(){
+    const L=left.getBoundingClientRect();
+    return left.scrollHeight>left.clientHeight+1||row.scrollWidth>eq.clientWidth||
+           (g&&g.getBoundingClientRect().left<L.left+4);
+  };
+  // はかる 間は、下の 黄色い 帯（まちがえた ときの ことば）の 場所が つぶれないように する
+  const ba=$('barArea'); ba.style.flexShrink='0';
+  // ことばの 帯は 式の 右上に 重ねるので、式の 上の あきを 帯の 高さ 以上に する
+  const barH=(getComputedStyle(ba).position==='absolute')?ba.offsetHeight+6:0;
+  const setF=function(v){ row.style.fontSize=v+'px'; row.style.paddingTop=Math.max(1.75*v,barH)+'px'; };
+  let f=64, k=0;                             // いちばん 大きくて 64px
+  setF(f);
+  // さくらんぼが 式より 左に はみ出す ぶんだけ、式の 左を あけて まん中に よせる
+  row.style.paddingLeft='';
+  if(g){
+    const ov=row.getBoundingClientRect().left-g.getBoundingClientRect().left;
+    if(ov>0)row.style.paddingLeft=(ov/f+0.15)+'em';
+  }
+  while(over()&&f>14&&k<60){ f*=0.97; setF(f); k++; }
+  ba.style.flexShrink='';
+}
+function renEl(){ const t=$('tapebox'); return (t&&t.classList.contains('ren'))?t:null; }
+// いま 書く マス（たし算：整数・さくらんぼの ▢＝w／答えの 分母・分子＝f）
+// 6/6 を うすく かくすのは、さくらんぼの ▢ を 書きおわって 答えの 分数に うつってから
+function renMark(id){
+  const t=renEl(); if(!t)return false;
+  if(t.classList.contains('tt'))t.dataset.f=(id==='a1'||id==='c2')?'w':'f';
+  return true;
+}
+function renStage(){ const t=renEl(), q=S().q; if(t&&q)t.dataset.st=q.stage; drawRen(); }
+// さくらんぼの ななめ線と、くり上げ・くり下げの 矢じるし
+// svg の 中は 3つの まとまり（ヒント／さくらんぼ／さいごの 矢じるし）。
+// 中身が かわった まとまりだけ 書きなおす（同じなら そのまま＝順番に 出す 動きを くりかえさない）
+function drawRen(){
+  const t=renEl(), svg=$('rensvg'), q=S().q; if(!t||!svg||!q)return;
+  const R=t.getBoundingClientRect();
+  svg.setAttribute('width',R.width); svg.setAttribute('height',R.height);
+  if(!$('rgH'))svg.innerHTML='<g id="rgH" class="rh"></g><g id="rgC"></g><g id="rgF"></g>';
+  const fs=parseFloat(getComputedStyle(t.querySelector('.renrow')).fontSize)||30;
+  const T=REN_T, RED='#D8342A';
+  const n=function(v){return Math.round(v*10)/10;};
+  const box=function(e){
+    if(typeof e==='string')e=$(e);
+    if(!e)return null;
+    const b=e.getBoundingClientRect();
+    return {l:b.left-R.left,r:b.right-R.left,t:b.top-R.top,b:b.bottom-R.top,x:b.left+b.width/2-R.left,y:b.top+b.height/2-R.top};
+  };
+  const st=function(d,dur){ return ' style="animation-delay:'+d+'s'+(dur?';animation-duration:'+dur+'s':'')+'"'; };
+  const ln=function(a,c,cls,d){
+    return '<line class="'+cls+'"'+st(d)+' x1="'+n(a.x)+'" y1="'+n(a.b+4)+'" x2="'+n(c.x)+'" y2="'+n(c.t-3)+'" stroke="'+RED+'" stroke-width="3" stroke-linecap="round"/>';
+  };
+  const lab=function(x,y,s,k,cls,d){
+    return '<text class="'+cls+'"'+st(d)+' x="'+n(x)+'" y="'+n(y)+'" font-size="'+n(fs*(k||.46))+'" text-anchor="middle" fill="'+RED+'">'+s+'</text>';
+  };
+  // 矢じるし（3次曲線）。線が のびて いき、さいごに 先が つく
+  const arr=function(x1,y1,c1x,c1y,c2x,c2y,x2,y2,cls,d,dur){
+    const dx=x2-c2x, dy=y2-c2y, L=Math.hypot(dx,dy)||1, ux=dx/L, uy=dy/L, S=15;
+    const bx=x2-ux*S, by=y2-uy*S, px=-uy*S*0.55, py=ux*S*0.55;
+    return '<path class="'+cls+' rdr" pathLength="1"'+st(d,dur)+' d="M'+n(x1)+','+n(y1)+' C'+n(c1x)+','+n(c1y)+' '+n(c2x)+','+n(c2y)+' '+n(bx)+','+n(by)+'" fill="none" stroke="'+RED+'" stroke-width="4" stroke-linecap="round"/>'+
+      '<path class="'+cls+'"'+st(d+dur-0.05)+' d="M'+n(x2)+','+n(y2)+' L'+n(bx+px)+','+n(by+py)+' L'+n(bx-px)+','+n(by-py)+' Z" fill="'+RED+'"/>';
+  };
+  let gH='', gC='', gF='';
+  if(q.kind==='ttr'){
+    const W=box('rW'), F=box($('rF').querySelector('.frac')), L=box('rL'), Rr=box('rR');
+    if(L){
+      // 線 → 7/7 → ▢/7（HTML がわ）→ 6/6 の 横から 出て 左を まわり 整数の 下へ のびる → 1くり上げ
+      gH+=ln(F,L,'rs',0)+ln(F,Rr,'rs',0);
+      const x1=L.l-6, y1=L.y, x2=W.x, y2=W.b+6, xl=Math.min(x1,x2)-fs*.55;
+      gH+='<g class="rfade">'+arr(x1,y1,xl,y1,xl,y2+fs*.5,x2,y2,'rs',3*T,.6)+
+          lab(L.x-fs*.25,L.b+fs*.62,'1くり上げ',0,'rs',3*T+.75)+'</g>';
+    }else{
+      // 整数に なる 問題：分数ぜんたいから 整数へ、下を まわる 矢じるし
+      const x1=F.x, y1=F.b+6, x2=W.x, y2=W.b+6, yb=Math.max(y1,y2)+fs*.8;
+      gH+='<g class="rfade">'+arr(x1,y1,x1,yb,x2,yb,x2,y2,'rs',0,.6)+
+          lab((x1+x2)/2,0.25*y1+0.75*yb+fs*.6,'1くり上げ',0,'rs',.75)+'</g>';
+    }
+  }else{
+    const W=box('rW'), M=box('rM');
+    // ヒント：（点線の 0/3 →）整数の すぐ右から 分数部分へ のびる アーチ → 1くり下げ
+    const Z=$('rZ'), T0=Z?T:0;
+    const G=Z?box('rZ'):box($('rF').querySelector('.frac'));
+    const x1=W.r-fs*.12, y1=W.t+fs*.12, x2=G.x, y2=G.t-5;
+    const top=Math.min(y1,y2)-fs*1.1, py=0.25*Math.min(y1,y2)+0.75*top;
+    gH+=arr(x1,y1,x1,top,x2,top,x2,y2,'rs',T0,.6)+lab((x1+x2)/2,py-fs*.42,'1くり下げ',.62,'rs',T0+.75);
+    if(q.stage>=1){
+      // さくらんぼの 線（3 と 1 2/5 は HTML がわ）
+      const A=box('rA'), B=box('rB'), C=box('rC'), D=box('rD');
+      gC=ln(M,A,'rs2',0)+ln(M,B,'rs2',0)+ln(B,C,'rs2',3*T)+(D?ln(B,D,'rs2',3*T):'');
+      if(q.stage>=2){
+        // ▢/▢ ＋ 2/5 の 答えが 入るので、＋ の 下から 答えの 分数へ のびる 矢じるし
+        // （整数－分数で ＋ が ない ときは ▢/▢ の 下から）
+        const P=box('rP'), Ab=box($('a2').parentNode), yb=Math.max(C.b,D?D.b:0)+fs*.55;
+        const x1=P?P.x:C.x, y1=(P?Math.max(C.b,D.b):C.b)+6, x2=Ab.x, y2=Ab.b+8;
+        gF=arr(x1,y1,x1,yb,x2,yb+fs*.2,x2,y2,'rs3',0,.8);
+      }
+    }
+  }
+  [['rgH',gH],['rgC',gC],['rgF',gF]].forEach(function(p){
+    const g=$(p[0]); if(g._h!==p[1]){ g._h=p[1]; g.innerHTML=p[1]; }
+  });
 }
 
 /* ---- 表し方：数直線（↓の めもりを読む／分数の めもりを おす） ---- */
@@ -1817,6 +2072,11 @@ function formulaHTML(q,done){
   }
   if(mode==='keisan'){
     if(!q)return '';
+    if(q.kind==='one'){                // 1になる分数：分子と 分母が 同じ 数なら 1
+      return '<div class="hintbox"><div class="hrow">'+frac(2,2)+'<span>、</span>'+frac(5,5)+'<span>、</span>'+frac(8,8)+
+        '<span>は どれも</span><em>1</em></div>'+
+        '<div class="hrow" style="margin-top:.55em"><span>分子と 分母が 同じ 数だよ</span></div></div>';
+    }
     if(q.kind==='tk'){
       if(q.borrow&&q.stage===0)return '';   // 1段目：ヒントは 式の下の 分ける図（brwHint）
       return '<div class="hintbox"><div class="hrow">'+
@@ -1888,15 +2148,15 @@ const SUBS={
   arawashi:[{k:'ikutsu',t:'いくつ分'},{k:'nakama',t:'なかま分け'},{k:'arawa',t:'仮分数と帯分数'},{k:'sen',t:'数直線'}],
   fugou:[{k:'two',t:'2つを くらべる'},{k:'nara',t:'大きい順'}],
   ookisa:[{k:'same',t:'同じ大きさ'},{k:'cmp',t:'不等号'},{k:'find',t:'数直線でさがす'},{k:'rnd',t:'ランダム'}],
-  keisan:[{k:'th',t:'分数のたし算とひき算'},{k:'tt',t:'帯分数のたし算'},{k:'tk',t:'帯分数のひき算'}],
+  keisan:[{k:'one',t:'1になる分数'},{k:'th',t:'分数のたし算とひき算'},{k:'tt',t:'帯分数のたし算'},{k:'tk',t:'帯分数のひき算'}],
   machigai:[{k:'kt',t:'仮→帯分数'},{k:'ta',t:'帯→仮分数'},{k:'kei',t:'計算'}]
 };
-const subState={arawashi:'ikutsu',fugou:'two',ookisa:'same',keisan:'th',machigai:'kt'};
+const subState={arawashi:'ikutsu',fugou:'two',ookisa:'same',keisan:'one',machigai:'kt'};
 // 小タブの 下の もう1だん（「親タブ:小タブ」ごと）。はじめは ランダム（これまでと 同じ 出かた）
 const SUBS2={
   'keisan:th':[{k:'add',t:'たし算'},{k:'sub',t:'ひき算'},{k:'rnd',t:'ランダム'}],
-  'keisan:tt':[{k:'easy',t:'かんたん'},{k:'hard',t:'むずかしい'},{k:'int',t:'整数になる'},{k:'rnd',t:'ランダム'}],
-  'keisan:tk':[{k:'easy',t:'かんたん'},{k:'hard',t:'むずかしい'},{k:'sei',t:'整数－分数'},{k:'rnd',t:'ランダム'}]
+  'keisan:tt':[{k:'ren',t:'練習'},{k:'easy',t:'かんたん'},{k:'hard',t:'むずかしい'},{k:'int',t:'整数になる'},{k:'rnd',t:'ランダム'}],
+  'keisan:tk':[{k:'ren',t:'練習'},{k:'easy',t:'かんたん'},{k:'hard',t:'むずかしい'},{k:'sei',t:'整数－分数'},{k:'rnd',t:'ランダム'}]
 };
 const sub2State={'keisan:th':'rnd','keisan:tt':'rnd','keisan:tk':'rnd'};
 function SUB2(){return SUBS[mode]?(sub2State[mode+':'+SUB()]||null):null;}
@@ -1974,7 +2234,8 @@ function render(){
   const bh=(mode==='keisan')?SUB():'';
   const ar=(mode==='arawashi')?SUB():'';
   $('barArea').classList.toggle('tall',bh==='th'||ar==='nakama');
-  $('barArea').classList.toggle('mid',bh==='tk'||mode==='bunshou'||ar==='ikutsu'||mode==='machigai');
+  $('barArea').classList.toggle('mid',(bh==='tk'&&SUB2()!=='ren')||bh==='one'||mode==='bunshou'||ar==='ikutsu'||mode==='machigai');
+  $('barArea').classList.toggle('rbar',!!(s.q&&s.q.kind==='tkr'));   // ひき算の 練習：ことばの 帯を ひくくして、式に 場所を まわす
   $('score').textContent=s.score;
   const pr=MODES[mode].prompt;
   const badge=(s.q&&s.q.fromList)?'<span class="again">まちがい直し</span>':
@@ -2125,7 +2386,20 @@ function render(){
         '</div>';
     }
   }else if(mode==='keisan'){
-    if(q.kind==='tk'){
+    if(q.kind==='one'){                  // 1になる分数（□/6 ＝ 1 ／ 1 ＝ □/3）
+      seq=['a1'];
+      const F='<span class="ansfrac">'+
+          '<input class="box num-box" id="a1" type="text" inputmode="numeric" maxlength="1" aria-label="分子">'+
+          '<span class="bar"></span>'+
+          '<span class="den-fixed">'+q.d+'</span>'+
+        '</span>';
+      const ONE='<span class="big den-fixed">1</span>';
+      html='<div class="eqrow lg">'+(q.form==='L'?F:ONE)+'<span class="eqsign">=</span>'+(q.form==='L'?ONE:F)+'</div>';
+    }else if(q.kind==='ttr'||q.kind==='tkr'){   // 練習
+      $('eq').classList.add('nohl');
+      seq=(q.kind==='ttr')?['a1','a3','a2']:['a1','c3','c2','a3','a2'];
+      html=renHTML(q);
+    }else if(q.kind==='tk'){
       const P=q.borrow;              // くり下がるときは2段になる
       if(P)$('eq').classList.add('nohl');   // 1段目は色分けなし（ヒントはくり下げの式）
       const noA=(P&&q.bw===0), noB=(q.W===0);   // 整数が 0 に なるところは マスを 出さない
@@ -2248,9 +2522,12 @@ function render(){
   $('pad').classList.toggle('dim',!!(q&&((q.kind==='mis'&&q.stage===0)||q.kind==='nara'||q.kind==='find'||
                                          (q.kind==='sen'&&q.form==='tap'))));
   $('eq').parentNode.classList.toggle('bun',mode==='bunshou');
+  $('eq').parentNode.classList.toggle('rleft',!!(q&&q.kind==='tkr'));
   $('eq').innerHTML=html;
   bindBoxes();
   fitBun();
+  fitRen();
+  drawRen();
   if(q&&q.kind==='nara')drawNara();
   if(q&&q.kind==='find')drawFind();
   window.mode=TKEY(mode,SUB());          // テストの練習が 今の小タブを 見る
@@ -2260,6 +2537,7 @@ function render(){
 let active=null,seq=['a1'];
 // 仮分数と帯分数：いま書くマスに 合わせて テープ図の しるしを かえる
 function markTape(id){
+  if(renMark(id))return;              // 練習の 式
   const t=$('tapebox'); if(!t||!t.classList.contains('ara'))return;
   t.dataset.f=({a2:'den',a5:'den2',a1:'kn',a4:'tn',a3:'tw'})[id]||'';
   drawTapeArrow();
@@ -2323,6 +2601,51 @@ function onType(box){
   }
   if(mode==='keisan'){
     if(box.value.length<box.maxLength)return;
+    if(q.kind==='one'){judge(Number(box.value)===q.d,['a1']);return;}   // 1になる分数
+    if(q.kind==='ttr'||q.kind==='tkr'){   // 練習
+      const N=function(id){return Number($(id).value);};
+      const bad=function(list){return list.filter(function(x){return N(x[0])!==x[1];}).map(function(x){return x[0];});};
+      if(q.kind==='ttr'){
+        const c2=$('c2');
+        if(box.id==='a1'){
+          if(q.r===0&&N('a1')===q.W){judge(true);return;}   // 答えが 整数に なる 問題
+          // ヒントを 出して いれば、さくらんぼの ▢/7 を 先に 書く
+          if(c2&&$('eq').classList.contains('hinton')&&(c2.value===''||N('c2')!==q.r)){c2.focus();return;}
+          $('a3').focus();return;
+        }
+        if(box.id==='c2'){
+          if(N('c2')!==q.r){judge(false,['c2']);return;}
+          $('a3').focus();return;
+        }
+        if(box.id==='a3'){$('a2').focus();return;}
+        const ng=bad([['a1',q.W],['a3',q.d],['a2',q.r]]);
+        if(!ng.length&&c2)c2.value=q.r;   // さくらんぼの ▢ を 書いて いなくても、正解したら 数を 入れて 見せる
+        judge(!ng.length,ng);
+        return;
+      }
+      if(box.id==='a1'){                 // 整数（1 くり下げた 数）
+        if(N('a1')!==q.bw){judge(false,['a1']);return;}
+        if(q.stage<1){                   // さくらんぼを 順番に 出し、▢/▢ が 出たら そこへ 入る
+          q.stage=1; renStage();
+          const c3=$('c3'); active=c3;
+          setTimeout(function(){ if(S().q===q&&q.stage===1&&document.body.contains(c3))c3.focus(); },4*REN_T*1000);
+          return;
+        }
+        if(q.stage<2){$('c3').focus();return;}
+        $('a3').focus();return;
+      }
+      if(box.id==='c3'){$('c2').focus();return;}
+      if(box.id==='c2'){                 // 1 を 分数に した 形（8/8）
+        const ng=bad([['c3',q.d],['c2',q.d]]);
+        if(ng.length){judge(false,ng);return;}
+        if(q.stage<2){q.stage=2;renStage();}
+        $('a3').focus();return;
+      }
+      if(box.id==='a3'){$('a2').focus();return;}
+      const ng=bad([['a1',q.bw],['a3',q.d],['a2',q.br]]);
+      judge(!ng.length,ng);
+      return;
+    }
     if(q.kind==='tk'){
       // 同じ段の マスを 順に 進む（整数の マスが ない 段も ある）
       const grp=seq.filter(function(id){return id[0]===box.id[0];});
@@ -2600,6 +2923,21 @@ function missTip(q,clearIds){
     return '数直線で 長さを<br>くらべよう';
   }
   if(mode==='keisan'){
+    if(q.kind==='one')return '1 は、分子と 分母が<br>同じ 数の 分数だよ';
+    if(q.kind==='ttr'){
+      if(cid.indexOf('c2')>=0)return '分子は '+q.s+' － '+q.d+' だよ';
+      if(V('a1')!==q.W)return (V('a1')===q.w0)?'くり上げた 1 を<br>整数に たすよ'
+                                             :'分子の '+q.d+' こ分で<br>1 に なるよ';
+      if(V('a3')!==q.d)return '分母は そのまま だよ';
+      return '分子は '+q.s+' － '+q.d+' だよ';
+    }
+    if(q.kind==='tkr'){
+      if(V('a1')!==q.bw)return (V('a1')===q.w1)?'整数から<br>1 くり下げよう'
+                                              :'1 くり下げるので、<br>整数は 1 へるよ';
+      if(cid.indexOf('c3')>=0||cid.indexOf('c2')>=0)return '1 を 分数に すると、<br>分母と 分子が 同じだよ';
+      if(V('a3')!==q.d)return '分母は そのまま だよ';
+      return q.r1?'分子は '+q.d+' ＋ '+q.r1+' だよ':'くり下げた 1 を<br>分数に したものだよ';
+    }
     if(q.kind==='th'){
       const n=V('a1'),d=V('a2'),w=V('a3');
       if(d!==q.d)return '分母は そのまま。<br>分子だけ 計算するよ';
@@ -2942,9 +3280,12 @@ function missSum(it){
     case 'eq': return frac(q.n1,q.d1)+op('＝')+frac('□',q.d2);
     case 'nara': return q.items.map(function(x){return naraTerm(q,x);}).join(sp('、'))+sp('を 大きい順に');
     case 'find': return frac(q.a,q.b)+sp('と 等しい分数を さがす');
+    case 'one': return q.form==='L'?frac('□',d)+op('＝')+sp('1'):sp('1')+op('＝')+frac('□',d);
     case 'th': return frac(q.n1,d)+op(q.add?'＋':'－')+frac(q.n2,d);
     case 'tt': return T(q.w1,q.r1,d)+op('＋')+T(q.w2,q.r2,d);
     case 'tk': return T(q.w1,q.r1,d)+op('－')+T(q.w2,q.r2,d);
+    case 'ttr': return mixed(q.w0,q.s,d)+op('＝')+sp('□');
+    case 'tkr': return T(q.w1,q.r1,d)+(q.r2?op('－')+T(q.w2,q.r2,d):'')+op('＝')+sp('□');
     case 'bun': return sf(q.t1)+sp('□')+sf(q.t2)+sp('（'+q.unit+'）');
     case 'kng': return frac(q.a,d)+op(q.op==='add'?'＋':'－')+frac(q.b,d)+sp('の 考え方');
     case 'mis':
@@ -3013,7 +3354,7 @@ nextQuestion();
        arawashi:ikutsu / arawashi:nakama / arawashi:arawa / arawashi:sen
        kaTai / taiKa / fugou:two / fugou:nara
        ookisa:same / ookisa:cmp / ookisa:find / ookisa:rnd
-       keisan:th / keisan:tt / keisan:tk
+       keisan:one / keisan:th / keisan:tt / keisan:tk
        bunshou / kangae
        machigai:kt / machigai:ta / machigai:kei
      ============================================================ -->
