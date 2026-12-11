@@ -1026,7 +1026,7 @@ function drawArc(){
   svg.innerHTML='<path d="M'+x1+','+y1+' Q'+cx+','+cy+' '+bx+','+by+'" fill="none" stroke="#D8342A" stroke-width="4" stroke-linecap="round"/>'+
     '<path d="M'+x2+','+y2+' L'+(bx+px)+','+(by+py)+' L'+(bx-px)+','+(by-py)+' Z" fill="#D8342A"/>';
 }
-window.addEventListener('resize',function(){drawArc();fitBun();drawTapeArrow();fitRen();drawRen();});
+window.addEventListener('resize',function(){drawArc();fitBun();drawTapeArrow();fitRen();drawRen();fitBrw();});
 function applyHint(on){ setHint(on); setBar(on?formulaHTML(S().q,false):''); }
 function frac(n,d,cls){return '<span class="frac '+(cls||'')+'"><span class="num">'+n+'</span><span class="den">'+d+'</span></span>';}
 function mixed(w,n,d,cls){return '<span class="mixed '+(cls||'')+'"><span>'+w+'</span>'+frac(n,d)+'</span>';}
@@ -1469,6 +1469,17 @@ function fitRen(){
   }
   while(over()&&f>14&&k<60){ f*=0.97; setF(f); k++; }
   ba.style.flexShrink='';
+}
+// くり下がりの ヒント（式の 下の 分ける図）が 左に はみ出す ときは、式の 左を その分 あける
+function fitBrw(){
+  const h=document.querySelector('#eq .brwhint'); if(!h)return;
+  const row=h.closest('.eqrow'), left=h.closest('.left'); if(!row||!left)return;
+  row.style.paddingLeft='';
+  for(let k=0;k<20;k++){
+    const ov=left.getBoundingClientRect().left+4-h.getBoundingClientRect().left;
+    if(ov<=0.5)break;
+    row.style.paddingLeft=((parseFloat(row.style.paddingLeft)||0)+ov)+'px';
+  }
 }
 function renEl(){ const t=$('tapebox'); return (t&&t.classList.contains('ren'))?t:null; }
 // いま 書く マス（たし算：整数・さくらんぼの ▢＝w／答えの 分母・分子＝f）
@@ -2528,6 +2539,7 @@ function render(){
   fitBun();
   fitRen();
   drawRen();
+  fitBrw();
   if(q&&q.kind==='nara')drawNara();
   if(q&&q.kind==='find')drawFind();
   window.mode=TKEY(mode,SUB());          // テストの練習が 今の小タブを 見る
