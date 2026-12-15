@@ -96,6 +96,8 @@ rt{font-size:.5em;font-weight:normal;}
 .subtab2:hover{background:var(--pink-pale);}
 .subtab2[aria-selected="true"]{background:var(--pink-pale);border-color:var(--pink-on);box-shadow:0 0 0 1px var(--pink-on) inset;}
 .subtab2:focus-visible{outline:3px solid var(--pink-on);outline-offset:2px;}
+/* 帯分数の たし算・ひき算は 2段目の タブが 6つ あるので、ヒントボタンと 同じ 行に 入るよう 横の 余白を へらす */
+#subtabs2[data-key="keisan:tt"] .subtab2,#subtabs2[data-key="keisan:tk"] .subtab2{padding-left:11px;padding-right:11px;}
 .hintbtn{
   font-family:inherit;font-size:clamp(1rem,2.9vh,1.4rem);font-weight:bold;color:#8A6A00;
   background:var(--yellow);border:3px solid var(--yellow-line);border-bottom-width:6px;
@@ -1095,6 +1097,8 @@ const MODES={
   keisan:{
     prompt:function(q){
       if(q&&q.kind==='one')return '□に あてはまる数を 書きましょう。';
+      if(q&&q.kind==='ttk')return 'たし算を して、答えを 仮分数に なおしましょう。';
+      if(q&&q.kind==='tkk')return '仮分数に なおして、ひき算を しましょう。';
       if(q&&q.kind==='ttr')return '分数部分を くり上げて、帯分数か 整数に なおしましょう。';
       if(q&&q.kind==='tkr')return '整数部分から 1 くり下げて、分数部分を 仮分数に しましょう。';
       if(q&&q.kind==='th')return 'たし算やひき算をしましょう。（答えを整数になおせるときは、整数になおしましょう。）';
@@ -1107,6 +1111,7 @@ const MODES={
       if(s==='one')return makeOne();
       if(s==='th')return makeTasuHiku(SUB2());
       if(SUB2()==='ren')return (s==='tt')?makeTtRen():makeTkRen();   // 練習
+      if(SUB2()==='kari')return (s==='tt')?makeTtKari():makeTkKari();   // 仮分数に
       if(s==='tt')return makeTaiTasu(SUB2());
       if(s==='tk')return (SUB2()==='sei')?makeSeiHiku():makeTaiHiku(SUB2());
       if(s==='ih')return makeSeiHiku();
@@ -1385,6 +1390,28 @@ const renAlt={tt:0,tk:0};
 function makeTtRen(){
   const b=makeTaiTasu((renAlt.tt++%2===0)?'int':'hard');
   return {kind:'ttr',d:b.d,w0:b.w0,s:b.s,W:b.W,r:b.r,stage:0};
+}
+/* ---- 計算：仮分数に ----
+   たし算 … 3 2/4 ＋ 1 3/4 ＝ 4 5/4（そのまま 計算）＝ 21/4（仮分数に なおす）
+   ひき算 … 3 2/4 － 1 3/4 ＝ 14/4 － 7/4（両方とも 仮分数に）＝ 7/4
+            3 － 4/7 ＝ 21/7 － 4/7 ＝ 17/7（整数を 仮分数に）。この 2しゅるいを 交互に 出す */
+function makeTtKari(){
+  const d=rnd(3,9), w1=rnd(1,3), w2=rnd(1,3);
+  const s=rnd(d+1,2*d-2);                       // 分数部分の 和（くり上がる 形）
+  const r1=rnd(Math.max(1,s-(d-1)),Math.min(d-1,s-1)), r2=s-r1;
+  return {kind:'ttk',d:d,w1:w1,r1:r1,w2:w2,r2:r2,w0:w1+w2,s:s,n:(w1+w2)*d+s,stage:0};
+}
+let tkKariAlt=0;
+function makeTkKari(){
+  const d=rnd(3,9);
+  let w1,r1,w2,r2;
+  if(tkKariAlt++%2===0){                        // 帯分数 － 帯分数（分子が そのままでは ひけない）
+    w2=rnd(1,3); w1=w2+rnd(1,2); r1=rnd(1,d-2); r2=rnd(r1+1,d-1);
+  }else{                                        // 整数 － 分数
+    w1=rnd(2,4); r1=0; w2=0; r2=rnd(1,d-1);
+  }
+  const n1=w1*d+r1, n2=w2*d+r2;
+  return {kind:'tkk',d:d,w1:w1,r1:r1,w2:w2,r2:r2,n1:n1,n2:n2,n:n1-n2,stage:0};
 }
 function makeTkRen(){
   let b;
@@ -2088,6 +2115,21 @@ function formulaHTML(q,done){
         '<span>は どれも</span><em>1</em></div>'+
         '<div class="hrow" style="margin-top:.55em"><span>分子と 分母が 同じ 数だよ</span></div></div>';
     }
+    if(q.kind==='ttk'){
+      if(q.stage===1){                 // 2段目：4 5/4 → 4 × 4 ＋ 5
+        return '<div class="formula"><small>ヒント</small>'+q.d+' × '+q.w0+' ＋ '+q.s+
+               (done?' ＝ <em>'+q.n+'</em>':'')+'</div>';
+      }
+      return '<div class="hintbox"><div class="hrow">'+
+        '<span class="chip i">整数部分</span><span>と</span>'+
+        '<span class="chip f">分数部分</span><span>に 分けて 計算する。</span></div></div>';
+    }
+    if(q.kind==='tkk'){
+      if(q.stage===0){                 // 1段目：いま 書いている 仮分数に 合わせて「4 × 3 ＋ 2」（markTape が 書きかえる）
+        return '<div id="tkkhint" style="display:contents">'+tkkHint(q,active?active.id:'')+'</div>';
+      }
+      return '<div class="hintbox"><div class="hrow"><span>分母は そのまま。分子だけ 計算する。</span></div></div>';
+    }
     if(q.kind==='tk'){
       if(q.borrow&&q.stage===0)return '';   // 1段目：ヒントは 式の下の 分ける図（brwHint）
       return '<div class="hintbox"><div class="hrow">'+
@@ -2166,8 +2208,8 @@ const subState={arawashi:'ikutsu',fugou:'two',ookisa:'same',keisan:'one',machiga
 // 小タブの 下の もう1だん（「親タブ:小タブ」ごと）。はじめは ランダム（これまでと 同じ 出かた）
 const SUBS2={
   'keisan:th':[{k:'add',t:'たし算'},{k:'sub',t:'ひき算'},{k:'rnd',t:'ランダム'}],
-  'keisan:tt':[{k:'ren',t:'練習'},{k:'easy',t:'かんたん'},{k:'hard',t:'むずかしい'},{k:'int',t:'整数になる'},{k:'rnd',t:'ランダム'}],
-  'keisan:tk':[{k:'ren',t:'練習'},{k:'easy',t:'かんたん'},{k:'hard',t:'むずかしい'},{k:'sei',t:'整数－分数'},{k:'rnd',t:'ランダム'}]
+  'keisan:tt':[{k:'ren',t:'練習'},{k:'easy',t:'かんたん'},{k:'hard',t:'むずかしい'},{k:'int',t:'整数になる'},{k:'rnd',t:'ランダム'},{k:'kari',t:'仮分数に'}],
+  'keisan:tk':[{k:'ren',t:'練習'},{k:'easy',t:'かんたん'},{k:'hard',t:'むずかしい'},{k:'sei',t:'整数－分数'},{k:'rnd',t:'ランダム'},{k:'kari',t:'仮分数に'}]
 };
 const sub2State={'keisan:th':'rnd','keisan:tt':'rnd','keisan:tk':'rnd'};
 function SUB2(){return SUBS[mode]?(sub2State[mode+':'+SUB()]||null):null;}
@@ -2410,6 +2452,25 @@ function render(){
       $('eq').classList.add('nohl');
       seq=(q.kind==='ttr')?['a1','a3','a2']:['a1','c3','c2','a3','a2'];
       html=renHTML(q);
+    }else if(q.kind==='ttk'){             // 仮分数に（たし算）：そのまま 計算 → 仮分数に なおす
+      if(q.stage>=1)$('eq').classList.add('nohl');
+      seq=['a1','a3','a2','b3','b2'];
+      html='<div class="tteq">'+
+        '<div class="eqrow lhs">'+hlTerm(q.w1,q.r1,q.d)+'<span class="eqsign">＋</span>'+hlTerm(q.w2,q.r2,q.d)+'</div>'+
+        '<div class="eqrow rhs"><span class="eqsign">=</span>'+ansSet('a',String(q.s).length,false)+'</div>'+
+        '<div class="eqrow lhs"></div>'+
+        '<div class="eqrow rhs row2'+(q.stage>=1?'':' off')+'"><span class="eqsign">=</span>'+ansSet('b',String(q.n).length,false,true)+'</div>'+
+      '</div>';
+    }else if(q.kind==='tkk'){             // 仮分数に（ひき算）：両方とも 仮分数に → ひく
+      $('eq').classList.add('nohl');
+      seq=q.w2?['a3','a2','c3','c2','b3','b2']:['a3','a2','b3','b2'];
+      html='<div class="tteq tk">'+
+        '<div class="eqrow lhs">'+hlTerm(q.w1,q.r1,q.d,true)+'<span class="eqsign">－</span>'+hlTerm(q.w2,q.r2,q.d,true)+'</div>'+
+        '<div class="eqrow rhs"><span class="eqsign">=</span>'+ansSet('a',String(q.n1).length,false,true)+
+          '<span class="eqsign">－</span>'+(q.w2?ansSet('c',String(q.n2).length,false,true):hlTerm(0,q.r2,q.d,true))+'</div>'+
+        '<div class="eqrow lhs"></div>'+
+        '<div class="eqrow rhs row2'+(q.stage>=1?'':' off')+'"><span class="eqsign">=</span>'+ansSet('b',String(q.n).length,false,true)+'</div>'+
+      '</div>';
     }else if(q.kind==='tk'){
       const P=q.borrow;              // くり下がるときは2段になる
       if(P)$('eq').classList.add('nohl');   // 1段目は色分けなし（ヒントはくり下げの式）
@@ -2550,10 +2611,17 @@ let active=null,seq=['a1'];
 // 仮分数と帯分数：いま書くマスに 合わせて テープ図の しるしを かえる
 function markTape(id){
   if(renMark(id))return;              // 練習の 式
+  const kh=$('tkkhint'); if(kh){kh.innerHTML=tkkHint(S().q,id);return;}   // 仮分数に（ひき算）
   const t=$('tapebox'); if(!t||!t.classList.contains('ara'))return;
   t.dataset.f=({a2:'den',a5:'den2',a1:'kn',a4:'tn',a3:'tw'})[id]||'';
   drawTapeArrow();
   const h=$('arahint'); if(h)h.innerHTML=araHint(S().q,t.dataset.f);
+}
+// 仮分数に（ひき算）の 1段目の ヒント。ひかれる数（a）を 書く間は その数、ひく数（c）を 書く間は その数の 式
+function tkkHint(q,id){
+  if(!q||q.kind!=='tkk')return '';
+  const two=(id&&id[0]==='c'), w=two?q.w2:q.w1, r=two?q.r2:q.r1;
+  return '<div class="formula"><small>ヒント</small>'+q.d+' × '+w+(r?' ＋ '+r:'')+'</div>';
 }
 // 仮分数と帯分数の 黄色い ヒント。分母は「1を d つに等分」、仮分数の分子は「□を数えます」、ほかは なし
 function araHint(q,f){
@@ -2655,6 +2723,33 @@ function onType(box){
       }
       if(box.id==='a3'){$('a2').focus();return;}
       const ng=bad([['a1',q.bw],['a3',q.d],['a2',q.br]]);
+      judge(!ng.length,ng);
+      return;
+    }
+    if(q.kind==='ttk'||q.kind==='tkk'){   // 仮分数に
+      // 同じ段の マスを 順に 進む（1段目＝a・c／2段目＝b）
+      const row=function(id){return id[0]==='b'?2:1;};
+      const grp=seq.filter(function(id){return row(id)===row(box.id);});
+      const gi=grp.indexOf(box.id);
+      if(gi>=0&&gi<grp.length-1){$(grp[gi+1]).focus();return;}
+      const N=function(id){return Number($(id).value);};
+      if(row(box.id)===1){
+        const ans=(q.kind==='ttk')?{a1:q.w0,a3:q.d,a2:q.s}:{a3:q.d,a2:q.n1,c3:q.d,c2:q.n2};
+        const ng=grp.filter(function(id){return N(id)!==ans[id];});
+        if(ng.length){
+          q.stage=0;                     // 2段目は いったん 引っこめる
+          if(q.kind==='ttk')$('eq').classList.remove('nohl');
+          const rx=$('eq').querySelector('.row2'); if(rx)rx.classList.add('off');
+          ['b2','b3'].forEach(function(id){var e=$(id); if(e)e.value='';});
+          judge(false,ng);return;
+        }
+        q.stage=1;                       // 2段目へ
+        $('eq').classList.add('nohl');
+        const r2=$('eq').querySelector('.row2'); if(r2)r2.classList.remove('off');
+        if($('eq').classList.contains('hinton'))setBar(formulaHTML(q,false));
+        $('b3').focus();return;
+      }
+      const ng=[['b3',q.d],['b2',q.n]].filter(function(x){return N(x[0])!==x[1];}).map(function(x){return x[0];});
       judge(!ng.length,ng);
       return;
     }
@@ -2942,6 +3037,24 @@ function missTip(q,clearIds){
                                              :'分子の '+q.d+' こ分で<br>1 に なるよ';
       if(V('a3')!==q.d)return '分母は そのまま だよ';
       return '分子は '+q.s+' － '+q.d+' だよ';
+    }
+    if(q.kind==='ttk'){
+      if(q.stage===1){
+        if(V('b3')!==q.d)return '分母は そのまま だよ';
+        return '分母 × 整数 ＋ 分子 で<br>分子を もとめよう';
+      }
+      if(V('a3')!==q.d)return '分母は そのまま だよ';
+      if(V('a1')!==q.w0)return '整数どうしを たそう';
+      return '分子どうしを たそう';
+    }
+    if(q.kind==='tkk'){
+      if(q.stage===1){
+        if(V('b3')!==q.d)return '分母は そのまま だよ';
+        return '分子どうしを ひこう';
+      }
+      if(V('a3')!==q.d||(q.w2&&V('c3')!==q.d))return '分母は そのまま だよ';
+      return q.r1?'分母 × 整数 ＋ 分子 で<br>仮分数に なおそう'
+                 :'整数を 仮分数に するときは、<br>分母 × 整数 だよ';
     }
     if(q.kind==='tkr'){
       if(V('a1')!==q.bw)return (V('a1')===q.w1)?'整数から<br>1 くり下げよう'
@@ -3297,6 +3410,8 @@ function missSum(it){
     case 'tt': return T(q.w1,q.r1,d)+op('＋')+T(q.w2,q.r2,d);
     case 'tk': return T(q.w1,q.r1,d)+op('－')+T(q.w2,q.r2,d);
     case 'ttr': return mixed(q.w0,q.s,d)+op('＝')+sp('□');
+    case 'ttk': return T(q.w1,q.r1,d)+op('＋')+T(q.w2,q.r2,d)+sp('（仮分数に）');
+    case 'tkk': return T(q.w1,q.r1,d)+op('－')+T(q.w2,q.r2,d)+sp('（仮分数に）');
     case 'tkr': return T(q.w1,q.r1,d)+(q.r2?op('－')+T(q.w2,q.r2,d):'')+op('＝')+sp('□');
     case 'bun': return sf(q.t1)+sp('□')+sf(q.t2)+sp('（'+q.unit+'）');
     case 'kng': return frac(q.a,d)+op(q.op==='add'?'＋':'－')+frac(q.b,d)+sp('の 考え方');
